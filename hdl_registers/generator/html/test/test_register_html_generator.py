@@ -15,6 +15,8 @@ from hdl_registers.generator.html.constant_table import HtmlConstantTableGenerat
 from hdl_registers.generator.html.page import HtmlPageGenerator
 from hdl_registers.generator.html.register_table import HtmlRegisterTableGenerator
 from hdl_registers.parser.toml import from_toml
+from hdl_registers.register_list import RegisterList
+from hdl_registers.register_modes import REGISTER_MODES
 
 
 class HtmlTest:
@@ -154,6 +156,19 @@ def test_registers(html_test):
     )
 
 
+def test_only_used_register_modes_are_described(tmp_path):
+    register_list = RegisterList(name="example")
+    register_list.append_register(name="control", mode=REGISTER_MODES["w"], description="")
+    array = register_list.append_register_array(name="channels", length=2, description="")
+    array.append_register(name="status", mode=REGISTER_MODES["r"], description="")
+    array.append_register(name="data", mode=REGISTER_MODES["w"], description="")
+
+    html = HtmlPageGenerator(register_list, tmp_path).get_code()
+
+    for shorthand, mode in REGISTER_MODES.items():
+        assert html.count(f"<p>{mode.description}</p>") == (1 if shorthand in ("r", "w") else 0)
+
+
 def test_register_fields(html_test):
     """
     Test that all bits show up in the HTML with correct attributes.
@@ -258,6 +273,7 @@ def test_constants_and_no_registers(html_test):
 
     html = html_test.create_html_page()
 
+    assert "<h2>Register modes</h2>" not in html
     assert "This module does not have any registers" in html, html
     assert "dummies" not in html, html
 
