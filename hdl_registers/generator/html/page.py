@@ -28,7 +28,7 @@ class HtmlPageGenerator(HtmlGeneratorCommon):
     See the :ref:`generator_html` article for usage details.
     """
 
-    __version__ = "1.0.0"
+    __version__ = "1.1.0"
 
     SHORT_DESCRIPTION = "HTML page"
 
@@ -68,8 +68,6 @@ class HtmlPageGenerator(HtmlGeneratorCommon):
   <p>This document is a specification for the register interface of the FPGA module \
 <b>{self.name}</b>.</p>
 {generated_info}
-  <h2>Register modes</h2>
-  <p>The following register modes are available.</p>
 {self._get_mode_descriptions()}
 """
 
@@ -534,9 +532,14 @@ span.boxed, span.framebox {
 {math_style}
 {extra_style}"""
 
-    @staticmethod
-    def _get_mode_descriptions() -> str:
-        html = """
+    def _get_mode_descriptions(self) -> str:
+        used_modes = {register.mode for register, _ in self.iterate_registers()}
+        if not used_modes:
+            return ""
+
+        html = """\
+  <h2>Register modes</h2>
+  <p>The following register modes are used in this register list.</p>
 <table>
 <thead>
   <tr>
@@ -547,6 +550,9 @@ span.boxed, span.framebox {
 <tbody>"""
 
         for mode in REGISTER_MODES.values():
+            if mode not in used_modes:
+                continue
+
             html += f"""
 <tr>
   <td><p>{mode.name}</p></td>
